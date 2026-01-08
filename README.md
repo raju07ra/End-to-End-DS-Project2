@@ -1,44 +1,61 @@
-#Demand-Driven Inventory Forecasting for Retail
+# End-to-End Retail Sales Forecasting
 
-##Project Overview
-Effective inventory management is critical for retail profitability. This project delivers an end-to-end machine learning solution to predict daily product demand for individual stores. By leveraging historical sales data from the Rossmann Store Sales dataset, we developed a supervised learning pipeline using -LightGBM- and -time-series feature engineering-
+## Project Overview
+This repository contains a complete data science pipeline designed to forecast daily sales for retail stores. The project addresses the "inventory distortion" problem—balancing the risk of stockouts against the cost of overstocking.
 
-The goal is to move beyond naïve averages and capture complex patterns like seasonality, holidays, and promotional impacts to reduce stockouts and overstock waste.
+Using the **Rossmann Store Sales** dataset, I built a supervised learning model to predict 6 weeks of future sales. The solution utilizes a **LightGBM** regressor, chosen for its efficiency with tabular data and ability to handle categorical features.
 
-# Key Features
- :Robust Data Pipeline: Automatic data acquisition and cleaning of store sales and metadata.
-:Advanced Feature Engineering: Implementation of time-series specific features including:
-    -Autoregressive Lags (Sales_Lag_7)
-    - Rolling Window Statistics (14-day Moving Averages)
-    -Date-part extraction (Year, Month, Day, WeekOfYear)
-Model:Gradient Boosting Decision Tree (LightGBM) optimized for regression tasks.
-Validation:Time-Series Cross-Validation (training on past, testing on future) to prevent data leakage.
-Interpretability:SHAP (SHapley Additive exPlanations) analysis to identify key drivers of sales.
+## Problem Statement
+Store managers often rely on historical averages to order stock. This method fails to account for complex factors like:
+- Interactions between promotions and holidays.
+- Seasonality (weekly and annual patterns).
+- Competitor proximity.
 
-## 📂 Repository Structure
-* `retail_forecast.ipynb`: The main Jupyter Notebook containing the full workflow (Data Loading -> EDA -> Modeling -> Evaluation).
-* `requirements.txt`: List of Python dependencies required to run the project.
-* `README.md`: Project documentation.
+The goal of this project was to improve forecast accuracy over a naïve baseline to directly support better inventory decision-making.
 
-## 🛠️ Installation & Usage
-1.  **Clone the repository:**
-    ```bash
-    git clone [https://github.com/raju07ra/End-to-End-DS-Project2.git](https://github.com/raju07ra/End-to-End-DS-Project2.git)
-    ```
-2.  **Install dependencies:**
+## Methodology
+The project follows a standard data science workflow:
+
+1.  **Data Preprocessing**:
+    - Merged store metadata (type, assortment, competition distance) with daily sales records.
+    - Filtered out closed days (zero sales) to focus on operational demand.
+    - Imputed missing values in `CompetitionDistance` using the median, assuming missing data implies typical market conditions.
+
+2.  **Feature Engineering**:
+    - **Time-Series Features**: Generated Lag-7 (sales from last week) and Rolling Mean-14 (average of last two weeks) to capture trends.
+    - **Date Features**: Extracted Day, Month, Year, and WeekOfYear to capture seasonality.
+    - **Note**: A time-based split was strictly enforced. The model was trained on past data and validated on the final 6 weeks to prevent data leakage.
+
+3.  **Modeling**:
+    - Used **LightGBM (Gradient Boosting)**.
+    - Tuned hyperparameters (learning rate, tree depth) to prevent overfitting.
+    - Evaluated using **Mean Absolute Error (MAE)** and **RMSE**.
+
+4.  **Explainability**:
+    - Applied **SHAP (SHapley Additive exPlanations)** to interpret the "black box" model and identify that Promotions and Competitor Distance are the top drivers of sales.
+
+## Results
+The model was tested on a hold-out set of the final 6 weeks of data.
+
+| Model | MAE (Mean Absolute Error) | Interpretation |
+| :--- | :--- | :--- |
+| Naïve Baseline | ~1,492 | Predicts sales will be exactly the same as last week. |
+| **LightGBM Model** | **~746** | **Reduced error by ~50%.** |
+
+## Repository Structure
+
+- **`retail_forecast.ipynb`**: The main notebook. It handles everything from downloading the data (automatically) to training the model and generating the final SHAP plots.
+- **`requirements.txt`**: Lists the exact library versions used to ensure the code runs on any machine.
+
+## How to Run This Code
+1.  Clone this repository.
+2.  Install the required libraries:
     ```bash
     pip install -r requirements.txt
     ```
-3.  **Run the analysis:**
-    Open `retail_forecast.ipynb` in Jupyter Notebook or Google Colab and run all cells.
-    *Note: The notebook includes a script to automatically download the necessary dataset from a public mirror, so no manual data download is required.*
+3.  Open `retail_forecast.ipynb` in Jupyter Lab, Jupyter Notebook, or Google Colab.
+4.  Run all cells. The notebook includes a script to download the dataset directly from a public mirror, so you do not need to manually download CSV files.
 
-## 📊 Results
-The model was evaluated on the final 6 weeks of sales data:
-* **Baseline Error (Naïve):** ~1,492 units (MAE)
-* **Model Error (LightGBM):** ~746 units (MAE)
-
-**Impact:** The model reduced forecast error by approximately **50%**, offering significant potential for optimizing inventory levels and reducing daily operational risk.
-
-## 📜 License
-This project is for educational purposes as part of the End-to-End Data Science Module.
+## Future Improvements
+- **External Data**: Integrating local weather data or Google Trends could further improve accuracy.
+- **Granularity**: The current model predicts total store sales. A future version could predict sales per product category (SKU level).
